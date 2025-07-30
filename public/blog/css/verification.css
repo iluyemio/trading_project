@@ -1,0 +1,94 @@
+/* Main CSS OTP Verification New Changing */ 
+
+h2 {
+	font-size: 30px;
+}
+
+.wrapper{
+    padding:30px 0 30px;
+    background-color: #f3f7f9;
+    /* background-image:url("/img/hero-bg.png"); */
+    background-position:bottom center;
+    background-repeat: no-repeat;
+    background-size: contain;
+    background-attachment: fixed;
+    min-height: 100%;
+    /* height:100vh;
+    display:flex;
+    align-items:center;
+    justify-content:center; */
+}
+.wrapper .logo img{
+    max-width:40%;
+}
+.wrapper input{
+    background-color: #f3f7f9;
+    border-color: #16d0c5;
+    color: #75849a;
+}
+.wrapper input:focus{
+    box-shadow: none;
+}
+.wrapper .password-info{
+    font-size:10px;
+}
+
+.wrapper .login_with{
+    padding:8px 15px;
+    font-size:13px;
+    font-weight: 500;
+    transition:0.3s ease-in-out;
+}
+.wrapper .submit_btn:focus,
+.wrapper .login_with:focus{
+    box-shadow: none;
+}
+.wrapper .login_with:hover{
+    background-color:var(--gray-1);
+    border-color:var(--gray-1);
+}
+
+
+/* OTP Verification CSS */
+.wrapper .otp_input div{
+    display: flex;
+    gap: 10px;
+}
+.wrapper .otp_input input{
+    width:50px;
+    height:50px;
+    text-align: center;
+    font-size: 16px;
+    /* font-weight: 00; */
+    
+}
+
+.resend a{
+    color: #16d0c5;
+}
+
+@media (max-width:1200px){
+    .wrapper .otp_input input{ 
+    width:50px;
+    height:50px;
+    text-align: center;
+    font-size: 16px; 
+    }
+}
+@media (max-width:767px){
+    .wrapper .otp_input div{
+        display: flex;
+        gap: 5px;
+    }
+    .wrapper .otp_input input{ 
+        height:40px; 
+    }
+}
+
+@media (max-width:400px){
+    .wrapper .otp_input input{ 
+        height:30px; 
+    }
+}
+        
+      

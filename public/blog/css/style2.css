@@ -1,0 +1,54 @@
+/*--------------------------------------------------------------------- 
+basic 
+---------------------------------------------------------------------*/
+
+
+
+/** banner_main **/
+
+.banner_main {
+     padding-bottom: 30px;
+     padding-top: 30px;
+     background: linear-gradient(130deg, #231a6f, #0f054c);
+}
+
+/* .carousel-indicators {
+     display: none;
+} */
+
+
+.relative {
+     position: inherit;
+     bottom: 0;
+     padding: 0;
+}
+
+.banner_main .bluid .read_more {
+     margin-right: 15px;
+}
+
+.read_more {
+     display: inline-block;
+     background: transparent;
+     color: #fff;
+     max-width: 225px;
+     height: 67px;
+     line-height: 67px;
+     width: 100%;
+     font-size: 18px;
+     text-align: center;
+     font-weight: 500;
+     transition: ease-in all 0.5s;
+     border: #ffffff solid 2px;
+}
+
+.read_more:hover {
+     background: #face34;
+     color: #fff;
+     transition: ease-in all 0.5s;
+     border: #face34 solid 2px;
+}
+
+.img_responsive {
+     max-width: 100%;
+}
