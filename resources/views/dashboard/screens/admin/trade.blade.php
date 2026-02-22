@@ -40,9 +40,11 @@
                                             <th>Pair</th>
                                             <th>Type</th>
                                             <th>Amount</th>
-                                            <th>Trade Value</th>
+                                            <th>Take Profit</th>
+                                            <th>Stop Loss</th>
                                             <th>Leverage</th>
                                             <th>Profit</th>
+                                            <th>Loss</th>
                                             <th>Status</th>
                                             <th>Entry Time</th>
                                             <th class="text-center">Actions</th>
@@ -66,29 +68,37 @@
                                                     </span>
                                                 </td>
                                                 <td>${{ number_format($trade->amount, 2) }}</td>
-                                                <td>{{ number_format($trade->trade_value, 4) }}</td>
+                                                <td>${{ number_format($trade->trade_profit, 2) }}</td>
+                                                   <td>${{ number_format($trade->stop_loss, 2) }}</td>
                                                 <td>{{ $trade->trade_leverage }}</td>
+                                            
                                                 <td id="profit-{{ $trade->id }}">
                                                     @if($trade->profit)
                                                         <span class="badge {{ $trade->profit >= 0 ? 'bg-success' : 'bg-danger' }}">
                                                             ${{ number_format($trade->profit, 2) }}
                                                         </span>
                                                     @else
-                                                        <span class="text-muted">Not Set</span>
+                                                        <span class="text-muted">$0</span>
                                                     @endif
                                                 </td>
+                                                    <td>
+    <span class="badge bg-danger">
+        ${{ number_format($trade->profit_loss ?? 0, 2) }}
+    </span>
+</td>
                                                 <td id="status-{{ $trade->id }}">
                                                     @php
-                                                        $statusColors = [
-                                                            'pending' => 'bg-warning',
-                                                            'completed' => 'bg-success',
-                                                            'cancelled' => 'bg-danger',
-                                                            'expired' => 'bg-secondary'
-                                                        ];
+                                                       $statusColors = [
+        'pending' => 'bg-warning',
+        'completed' => 'bg-success',
+        'cancelled' => 'bg-danger',
+        'expired' => 'bg-secondary',
+        'closed' => 'bg-success'
+    ];
                                                     @endphp
-                                                    <span class="badge {{ $statusColors[$trade->status] }}">
-                                                        {{ ucfirst($trade->status) }}
-                                                    </span>
+                                                   <span class="badge {{ $statusColors[$trade->status] ?? 'bg-secondary' }}">
+    {{ ucfirst($trade->status) }}
+</span>
                                                 </td>
                                                 <td>
                                                     {{ $trade->entry_time ? $trade->entry_time->format('M d, Y H:i') : 'N/A' }}
@@ -100,7 +110,7 @@
                                                                 data-bs-target="#profitModal"
                                                                 onclick="openProfitModal({{ $trade->id }}, '{{ $trade->trade_id }}', {{ $trade->profit ?? 0 }}, '{{ $trade->status }}')"
                                                                 title="Add/Update Profit">
-                                                            <i class="fas fa-dollar-sign me-1"></i>Profit
+                                                            <i class="fas fa-dollar-sign me-1"></i>Add Profit
                                                         </button>
                                                         {{-- <button class="btn btn-info btn-sm"
                                                                 title="View Details">
@@ -168,7 +178,8 @@
                                     <select class="form-select" id="status" name="status" required>
                                         <option value="">Select Status</option>
                                         <option value="pending">Pending</option>
-                                        <option value="completed">Completed</option>
+                                        <!--<option value="completed">Completed</option>-->
+                                         <option value="closed">closed</option>
                                         <option value="cancelled">Cancelled</option>
                                         <option value="expired">Expired</option>
                                     </select>
@@ -406,7 +417,8 @@
                 'pending': 'bg-warning',
                 'completed': 'bg-success',
                 'cancelled': 'bg-danger',
-                'expired': 'bg-secondary'
+                'expired': 'bg-secondary',
+                'closed': 'bg-success'
             };
             const badgeClass = statusColors[trade.status] || 'bg-secondary';
             statusCell.innerHTML = `<span class="badge ${badgeClass}">${trade.status.charAt(0).toUpperCase() + trade.status.slice(1)}</span>`;
