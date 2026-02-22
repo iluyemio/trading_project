@@ -657,7 +657,7 @@ function createPaymentMethodRow(method) {
             clearFormFields();
             clearValidationErrors();
         }
-
+ 
         function showToast(message, type = 'info') {
             const toastClass = type === 'success' ? 'alert-success' :
                              type === 'error' ? 'alert-danger' : 'alert-info';
