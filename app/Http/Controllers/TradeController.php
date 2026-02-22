@@ -11,6 +11,9 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Validator;
 use Carbon\Carbon;
+use App\Models\Transaction;
+
+
 
 class TradeController extends Controller
 {
@@ -50,7 +53,7 @@ class TradeController extends Controller
                 return response()->json([
                     'status' => 500,
                     'message' => 'Error fetching trades',
-                    'error' => $e->getMessage()
+                    'error' => "Error"
                 ], 500);
             }
 
@@ -58,94 +61,7 @@ class TradeController extends Controller
         }
     }
 
-    /**
-     * Store a newly created trade
-     *
-     * @param Request $request
-     * @return \Illuminate\Http\JsonResponse
-     */
-    // public function store(Request $request)
-    // {
-    //     try {
-    //         // Validate the request
-    //         $validator = Validator::make($request->all(), [
-    //             'amount' => 'required|numeric|min:10|max:100000',
-    //             'trade_stake' => 'required|string',
-    //             'trade_value' => 'required|numeric|min:0.01',
-    //             'trade_pair' => 'required|string',
-    //             'trade_interval' => 'required|string',
-    //             'trade_type' => 'required|string',
-    //             'trade_leverage' => 'required|string'
-    //         ]);
-
-    //         if ($validator->fails()) {
-    //             return response()->json([
-    //                 'status' => 422,
-    //                 'message' => 'Validation failed',
-    //                 'errors' => $validator->errors()
-    //             ], 422);
-    //         }
-
-    //         $user = Auth::user();
-
-    //         // Check if user has sufficient balance
-    //         if (!$this->checkUserBalance($user, $request->amount)) {
-    //             return response()->json([
-    //                 'status' => 400,
-    //                 'message' => 'Insufficient balance to place this trade'
-    //             ], 400);
-    //         }
-
-    //         DB::beginTransaction();
-
-    //         // Create the trade
-    //         $trade = TradeModel::create([
-    //             'user_id' => $user->id,
-    //             'trade_id' => $this->generateTradeId(),
-    //             'amount' => $request->amount,
-    //             'trade_stake' => $request->trade_stake,
-    //             'trade_value' => $request->trade_value,
-    //             'trade_pair' => $request->trade_pair,
-    //             'trade_interval' => $request->trade_interval,
-    //             'trade_type' => $request->trade_type,
-    //             'trade_leverage' => $request->trade_leverage,
-    //             'status' => 'pending',
-    //             'entry_time' => now(),
-    //             'expires_at' => $this->calculateExpiryTime($request->trade_interval)
-    //         ]);
-
-    //         // Deduct amount from user's balance (you might have a wallet/balance system)
-    //         $this->deductUserBalance($user, $request->amount);
-
-    //         DB::commit();
-
-    //         // Log the trade
-    //         Log::info('Trade placed successfully', [
-    //             'user_id' => $user->id,
-    //             'trade_id' => $trade->trade_id,
-    //             'amount' => $request->amount
-    //         ]);
-
-    //         return response()->json([
-    //             'status' => 201,
-    //             'message' => 'Trade placed successfully!',
-    //             'data' =>$trade
-    //         ], 201);
-
-    //     } catch (\Exception $e) {
-    //         DB::rollBack();
-
-    //         Log::error('Error placing trade: ' . $e->getMessage(), [
-    //             'user_id' => Auth::id(),
-    //             'request_data' => $request->all()
-    //         ]);
-
-    //         return response()->json([
-    //             'status' => 500,
-    //             'message' => 'An error occurred while placing the trade',
-    //         ], 500);
-    //     }
-    // }
+ 
 
 
 
@@ -154,21 +70,23 @@ class TradeController extends Controller
         try {
             // Enhanced validation with custom messages
             $validator = Validator::make($request->all(), [
-                'amount' => 'required|numeric|min:10|max:100000',
-                'trade_stake' => 'required|string|in:Stop Loss,Take Profit',
-                'trade_value' => 'required|numeric|min:0.01',
+                'amount' => 'required|numeric|min:0.01|max:100000',
+                'trade_profit' => 'required|string',
+                'stop_loss' => 'required|string',
+                // 'trade_value' => 'required|numeric|min:0.01',
                 'trade_pair' => 'required|string',
                 'trade_interval' => 'required|string',
-                'trade_type' => 'required|string|in:Buy,Sell',
-                'trade_leverage' => 'required|string'
+                'trade_type' => 'required|string',
+                'trade_leverage' => 'required|string',
+                'market_type' => 'required|string'
             ], [
                 'amount.required' => 'Trade amount is required',
                 'amount.min' => 'Minimum trade amount is $10',
                 'amount.max' => 'Maximum trade amount is $100,000',
-                'trade_stake.required' => 'Please select a trade stake',
-                'trade_stake.in' => 'Invalid trade stake selected',
-                'trade_value.required' => 'Trade value is required',
-                'trade_value.min' => 'Trade value must be greater than 0',
+                'trade_profit' => 'Please enter a value',
+                'stop_loss' => 'Please enter a value',
+                // 'trade_value.required' => 'Trade value is required',
+                // 'trade_value.min' => 'Trade value must be greater than 0',
                 'trade_pair.required' => 'Please select a trading pair',
                 'trade_interval.required' => 'Please select a trade interval',
                 'trade_type.required' => 'Please select Buy or Sell',
@@ -186,14 +104,15 @@ class TradeController extends Controller
 
             $user = Auth::user();
             $amount = $request->amount;
+$currBal = $this->getUserTotalBalance($user);
 
-            // Check if user has sufficient balance
-            if (!$this->checkUserBalance($user, $amount)) {
-                return response()->json([
-                    'status' => 400,
-                    'message' => 'Insufficient balance to place this trade. Current balance: $' . number_format($user->balance ?? 0, 2)
-                ], 400);
-            }
+// Check if user has sufficient balance
+if (!$this->checkUserBalance($user, $amount)) {
+    return response()->json([
+        'status' => 400,
+        'message' => 'Insufficient balance to place this trade. Current balance: $' . number_format($currBal, 2)
+    ], 400);
+}
 
 
 
@@ -204,12 +123,14 @@ class TradeController extends Controller
                 'user_id' => $user->id,
                 'trade_id' => $this->generateTradeId(),
                 'amount' => $amount,
-                'trade_stake' => $request->trade_stake,
-                'trade_value' => $request->trade_value,
+                'trade_profit' => $request->trade_profit,
+                'stop_loss' => $request->stop_loss,
+                // 'trade_value' => $request->trade_value,
                 'trade_pair' => $request->trade_pair,
                 'trade_interval' => $request->trade_interval,
                 'trade_type' => $request->trade_type,
                 'trade_leverage' => $request->trade_leverage,
+                'market_type' => $request->market_type,
                 'status' => 'pending',
                 'entry_time' => now(),
                 'expires_at' => $this->calculateExpiryTime($request->trade_interval),
@@ -221,7 +142,21 @@ class TradeController extends Controller
 $user->wallet -= $request->amount;
 $user->save();
             DB::commit();
+              $previousBalance = $user->wallet;
+            $newBalance = $user->wallet -= $request->amount;
+    $transactionData = [
+                'reference' => 'TRAq' . date('YmdHis') . rand(10, 99),
+                'user_id' => $user->id,
+                'amount' => $amount,
+                'previous_balance' => $previousBalance,
+                'new_balance' =>$newBalance,
+                'type' => 'debit',
+                'status'=>'completed'
+            ];
 
+          
+
+            $transaction = Transaction::create($transactionData);
             // Log successful trade
             Log::info('Trade placed successfully', [
                 'user_id' => $user->id,
@@ -255,10 +190,11 @@ $user->save();
 
             return response()->json([
                 'status' => 500,
-                'message' => 'An error occurred while placing the trade. Please try again.',
+                'message' => $e,
             ], 500);
         }
     }
+
 
 
 
@@ -307,22 +243,7 @@ $user->save();
                 ], 400);
             }
 
-            // Create withdrawal record
-            // $withdrawal = Withdrawal::create([
-            //     'user_id' => $user->id,
-            //     'currency' => $request->currency,
-            //     'amount' => $amount,
-            //     'network_fee' => $networkFee,
-            //     'total_amount' => $totalAmount,
-            //     'wallet_address' => $request->wallet_address,
-            //     'bank_details' => $request->bank_details,
-            //     'additional_details' => $request->additional_details,
-            //     'status' => 'pending',
-            //     'withdrawal_reference' => 'WD' . time() . rand(1000, 9999)
-            // ]);
-
-            // Deduct amount from user balance
-            // $user->amount -= $totalAmount;
+           
             $user->save();
 
             return response()->json([
@@ -387,37 +308,7 @@ public function deposit(Request $request)
                 'terms.accepted' => 'You must agree to the terms and conditions.'
             ]);
 
-            // Create deposit record
-            // DB::beginTransaction();
 
-            // $deposit = Deposit::create([
-            //     'user_id' => Auth::id(),
-            //     'amount' => $validated['amount'],
-            //     'payment_method' => $validated['payment_method'],
-            //     'transaction_reference' => $validated['transaction_reference'],
-            //     'description' => $validated['description'],
-            //     'status' => 'pending'
-            // ]);
-
-            // Log the deposit creation
-            // Log::info('New deposit created', [
-            //     'user_id' => Auth::id(),
-            //     'deposit_id' => $deposit->id,
-            //     'reference' => $deposit->reference,
-            //     'amount' => $deposit->amount,
-            //     'payment_method' => $deposit->payment_method
-            // ]);
-
-            // Send email notification to admin (optional)
-            // try {
-            //     Mail::to(config('mail.admin_email', 'admin@alphafoliox.com'))
-            //         ->send(new DepositNotification($deposit));
-            // } catch (\Exception $e) {
-            //     Log::warning('Failed to send deposit notification email', [
-            //         'error' => $e->getMessage(),
-            //         'deposit_id' => $deposit->id
-            //     ]);
-            // }
 
             DB::commit();
 
@@ -614,46 +505,77 @@ public function deposit(Request $request)
 private function calculateExpiryTime($interval)
 {
     $now = now();
-
     switch ($interval) {
-        case '1 min':
-            return $now->addMinute();
-        case '3 min':
-            return $now->addMinutes(3);
-        case '5 min':
-            return $now->addMinutes(5);
-        case '15 min':
-            return $now->addMinutes(15);
-        case '30 min':
-            return $now->addMinutes(30);
-        case '1 hr':
-            return $now->addHour();
-        case '2 hr':
-            return $now->addHours(2);
-        case '1 day':
+        // case '1min':
+        // return $now->addMinute();
+        case '1hour':
+        return $now->addHour();
+        case '2hour':
+        return $now->addHours(2); 
+        case '1day':
             return $now->addDay();
-        case '7 days':
+        case '3days':
+            return $now->addDays(3);
+        case '7days':
             return $now->addDays(7);
-        case '14 days':
+        case '14days':
             return $now->addDays(14);
+        case '21days':
+            return $now->addDays(21);
+        case '1month':
+            // return $now->addMonth();
         default:
-            return $now->addMinutes(5);
+            return $now->addDay(); // Default to 1 day instead of 5 minutes
     }
 }
 
 
-    /**
-     * Check if user has sufficient balance
-     *
-     * @param User $user
-     * @param float $amount
-     * @return bool
-     */
-    private function checkUserBalance($user, $amount)
-    {
-        // Assuming you have a balance field in users table or separate wallet table
-        return $user->wallet >= $amount;
+
+private function checkUserBalance($user, $amount)
+{
+    // Get the base wallet balance
+    $walletBalance = $user->wallet ?? 0;
+    
+    // Method 1: If you have the trades relationship defined
+    if (method_exists($user, 'trades')) {
+        $totalTradeProfit = $user->trades()
+            ->sum('profit'); // or 'prit' if that's your column name
+    } else {
+        // Method 2: Direct database query without relationship
+        $totalTradeProfit = TradeModel::where('user_id', $user->id)
+            ->sum('profit'); // or 'prit' if that's your column name
     }
+    
+    // Calculate total available balance (wallet + trade profits)
+    $totalAvailableBalance = $walletBalance + $totalTradeProfit;
+    
+    // Check if user has sufficient balance
+    return $totalAvailableBalance >= $amount;
+}
+
+
+
+
+private function getUserTotalBalance($user)
+{
+    // Get the base wallet balance
+    $walletBalance = $user->wallet ?? 0;
+    
+    // Method 1: If you have the trades relationship defined
+    if (method_exists($user, 'trades')) {
+        $totalTradeProfit = $user->trades()
+            ->sum('profit'); // or 'prit' if that's your column name
+    } else {
+        // Method 2: Direct database query without relationship
+        $totalTradeProfit = TradeModel::where('user_id', $user->id)
+            ->sum('profit'); // or 'prit' if that's your column name
+    }
+    
+    // Return total available balance
+    return $walletBalance + $totalTradeProfit;
+}
+
+
 
     /**
      * Deduct amount from user's balance
@@ -678,4 +600,42 @@ private function calculateExpiryTime($interval)
     {
         $user->increment('balance', $amount);
     }
+    
+    
+
+public function checkExpiry(){
+    $expiredTrades = TradeModel::where('expires_at', '<=', now()->setTimezone('UTC'))
+                               ->where('status', '!=', 'closed')
+                               ->get();
+    
+    if($expiredTrades->count() > 0){
+        foreach($expiredTrades as $trade){
+            // Close the trade
+            $trade->status = 'closed';
+            $trade->save();
+            
+            // Get user and store previous balance
+            $user = $trade->user;
+            $previousBalance = $user->wallet;
+            
+            // Add the trade amount back to user's wallet
+            $user->wallet += $trade->amount;
+            $user->save();
+            
+            // Create wallet transaction record
+            $transactionData = [
+                'reference' => 'TRAq' . date('YmdHis') . rand(10, 99),
+                'user_id' => $user->id,
+                'amount' => $trade->amount,
+                'previous_balance' => $previousBalance,
+                'new_balance' => $user->wallet,
+                'description' => "Trade expired - amount refunded",
+                'type' => 'credit',
+                'status' => 'completed'
+            ];
+           
+            $transaction = Transaction::create($transactionData);
+        }
+    }
+}
 }
