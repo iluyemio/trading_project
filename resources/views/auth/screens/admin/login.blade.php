@@ -189,7 +189,7 @@ $(document).ready(function() {
         }
     }
 
-    function clearErrors() {
+    function clearErrors() { 
         $('.form-control').removeClass('is-invalid');
         $('.invalid-feedback').remove();
         $('#alert-container').empty();
