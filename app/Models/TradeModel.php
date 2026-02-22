@@ -12,8 +12,8 @@ class TradeModel extends Model
         'user_id',
         'trade_id',
         'amount',
-        'trade_stake',
-        'trade_value',
+        //'trade_stake',
+        //'trade_value',
         'trade_pair',
         'trade_interval',
         'trade_type',
@@ -21,6 +21,9 @@ class TradeModel extends Model
         'status',
         'entry_time',
         'expires_at',
+        'market_type',
+        'trade_profit',
+        'stop_loss'
     ];
 
     protected $casts = [
