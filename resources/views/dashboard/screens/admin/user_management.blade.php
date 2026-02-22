@@ -533,7 +533,7 @@ $(document).on('click', '.ajax-suspend', function(e) {
                     $(`#suspended-row-${userId}`).fadeOut(300, function() {
                         $(this).remove();
                     });
-                    setTimeout(() => location.reload(), 1500);
+                    setTimeout(() => location.reload(), 1500); 
                 },
                 error: function(xhr) {
                     console.error('Restore error:', xhr.responseText);
