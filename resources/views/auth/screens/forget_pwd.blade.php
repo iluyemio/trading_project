@@ -374,7 +374,7 @@
                 showFieldError(input, messages[0]);
             }
         });
-    }
+    } 
 
     function getFirstErrorMessage(errors) {
         for (let field in errors) {
