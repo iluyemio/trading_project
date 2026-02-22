@@ -49,28 +49,38 @@
                         <hr class="my-0" />
                         <div class="card-body">
                             <div class="d-flex align-items-start">
-                                {{-- <img src="{{ Auth::user()->front_image }}" width="36" height="36" --}}
-                                    class="rounded-circle me-2" alt="William Harris">
                                 <div class="flex-grow-1">
                                     <small class="text-muted">Identification Cards</small>
 
                                     <div class="row g-0 mt-1">
                                         <div class="col-6 col-md-6">
                                             @if(Auth::user()->front_image)
-    <img src="{{ asset(Auth::user()->front_image) }}" class="img-fluid pe-2" alt="Front Image">
-@else
-    <p>No image uploaded</p>
-@endif
-
+                                                <img src="{{ asset(Auth::user()->front_image) }}" class="img-fluid pe-2" alt="Front Image">
+                                            @else
+                                                <p>No image uploaded</p>
+                                            @endif
                                         </div>
                                         <div class="col-6 col-md-6">
-                                         @if(Auth::user()->front_image)
-    <img src="{{ asset(Auth::user()->back_image) }}" class="img-fluid pe-2" alt="Front Image">
-@else
-    <p>No image uploaded</p>
-@endif
-
+                                            @if(Auth::user()->back_image)
+                                                <img src="{{ asset(Auth::user()->back_image) }}" class="img-fluid pe-2" alt="Back Image">
+                                            @else
+                                                <p>No image uploaded</p>
+                                            @endif
                                         </div>
+                                    </div>
+                                    
+                                    <div class="text-center mt-4">
+                                        @if(Auth::user()->front_image || Auth::user()->back_image)
+                                            <button type="button" class="btn btn-primary btn-lg px-5" id="reuploadBtn" data-bs-toggle="modal" data-bs-target="#documentModal">
+                                                <i class="fas fa-sync-alt me-2"></i>
+                                                Re-upload Documents
+                                            </button>
+                                        @else
+                                            <button type="button" class="btn btn-primary btn-lg px-5" id="uploadBtn" data-bs-toggle="modal" data-bs-target="#documentModal">
+                                                <i class="fas fa-upload me-2"></i>
+                                                Upload Documents
+                                            </button>
+                                        @endif
                                     </div>
                                 </div>
                             </div>
@@ -163,6 +173,90 @@
         </div>
     </div>
 
+    <!-- Document Upload Modal -->
+    <div class="modal fade" id="documentModal" tabindex="-1" aria-labelledby="documentModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="documentModalLabel">
+                        <i class="fas fa-id-card me-2"></i>Upload Identity Documents
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <!-- Alert Container for Modal -->
+                    <div id="modalAlertContainer"></div>
+                    
+                    <form id="documentForm" enctype="multipart/form-data">
+                        @csrf
+                        <div class="row">
+                            <!-- Front Image Upload -->
+                            <div class="col-md-6 mb-4">
+                                <label class="form-label fw-bold">
+                                    <i class="fas fa-id-card me-2"></i>Front Image
+                                </label>
+                                <div class="upload-area" onclick="document.getElementById('front_image').click()">
+                                    <div id="front-preview">
+                                        @if(Auth::user()->front_image)
+                                            <img src="{{ asset(Auth::user()->front_image) }}" alt="Front Image" class="preview-image">
+                                            <div class="upload-overlay">
+                                                <i class="fas fa-camera fa-2x text-white mb-2"></i>
+                                                <p class="mb-0 text-white">Click to change</p>
+                                            </div>
+                                        @else
+                                            <i class="fas fa-cloud-upload-alt fa-3x text-muted mb-3"></i>
+                                            <p class="mb-0 text-muted">Click to upload front image</p>
+                                            <small class="text-muted">JPEG, PNG, JPG (Max: 2MB)</small>
+                                        @endif
+                                    </div>
+                                </div>
+                                <input type="file" id="front_image" name="front_image" class="d-none" accept="image/jpeg,image/png,image/jpg">
+                                <div class="invalid-feedback" id="front_image_error"></div>
+                            </div>
+
+                            <!-- Back Image Upload -->
+                            <div class="col-md-6 mb-4">
+                                <label class="form-label fw-bold">
+                                    <i class="fas fa-id-card-alt me-2"></i>Back Image
+                                </label>
+                                <div class="upload-area" onclick="document.getElementById('back_image').click()">
+                                    <div id="back-preview">
+                                        @if(Auth::user()->back_image)
+                                            <img src="{{ asset(Auth::user()->back_image) }}" alt="Back Image" class="preview-image">
+                                            <div class="upload-overlay">
+                                                <i class="fas fa-camera fa-2x text-white mb-2"></i>
+                                                <p class="mb-0 text-white">Click to change</p>
+                                            </div>
+                                        @else
+                                            <i class="fas fa-cloud-upload-alt fa-3x text-muted mb-3"></i>
+                                            <p class="mb-0 text-muted">Click to upload back image</p>
+                                            <small class="text-muted">JPEG, PNG, JPG (Max: 2MB)</small>
+                                        @endif
+                                    </div>
+                                </div>
+                                <input type="file" id="back_image" name="back_image" class="d-none" accept="image/jpeg,image/png,image/jpg">
+                                <div class="invalid-feedback" id="back_image_error"></div>
+                            </div>
+                        </div>
+
+                        <!-- Progress Bar -->
+                        <div class="progress mt-3" style="display: none;" id="progressContainer">
+                            <div class="progress-bar progress-bar-striped progress-bar-animated" role="progressbar" style="width: 0%"></div>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" form="documentForm" class="btn btn-primary" id="submitBtn">
+                        <span class="spinner spinner-border spinner-border-sm me-2" role="status" style="display: none;"></span>
+                        <i class="fas fa-upload me-2" id="uploadIcon"></i>
+                        <span id="btnText">Upload Documents</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <style>
         .preloader {
             position: fixed;
@@ -201,10 +295,82 @@
             font-size: 0.875em;
             margin-top: 0.25rem;
         }
+
+        .upload-area {
+            border: 2px dashed #ddd;
+            border-radius: 8px;
+            padding: 20px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            position: relative;
+            min-height: 200px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .upload-area:hover {
+            border-color: #007bff;
+            background-color: #f8f9fa;
+        }
+
+        .upload-area.dragover {
+            border-color: #007bff;
+            background-color: #e3f2fd;
+        }
+
+        .preview-image {
+            max-width: 100%;
+            max-height: 180px;
+            object-fit: cover;
+            border-radius: 4px;
+        }
+
+        .upload-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.7);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+            border-radius: 8px;
+        }
+
+        .upload-area:hover .upload-overlay {
+            opacity: 1;
+        }
+
+        .progress {
+            height: 6px;
+            background-color: #e9ecef;
+            border-radius: 3px;
+            overflow: hidden;
+        }
+
+        .progress-bar {
+            background-color: #007bff;
+            transition: width 0.3s ease;
+        }
+
+        .modal-lg {
+            max-width: 800px;
+        }
+
+        #documentModal .modal-body {
+            padding: 2rem;
+        }
     </style>
 
     <script>
         $(document).ready(function() {
+            // Profile Update Form
             $('#profileUpdateForm').on('submit', function(e) {
                 e.preventDefault();
 
@@ -279,6 +445,131 @@
                 });
             });
 
+            // Document Upload Form
+            $('#documentForm').on('submit', function(e) {
+                e.preventDefault();
+                
+                // Clear previous errors
+                $('.invalid-feedback').text('').removeClass('d-block');
+                $('#modalAlertContainer').empty();
+
+                // Show loading state
+                $('#submitBtn').prop('disabled', true);
+                $('.spinner').show();
+                $('#uploadIcon').hide();
+                $('#btnText').text('Uploading...');
+                $('#progressContainer').show();
+
+                // Create FormData object
+                const formData = new FormData();
+                const frontImage = $('#front_image')[0].files[0];
+                const backImage = $('#back_image')[0].files[0];
+
+                // Add CSRF token
+                formData.append('_token', $('meta[name="csrf-token"]').attr('content'));
+
+                if (frontImage) formData.append('front_image', frontImage);
+                if (backImage) formData.append('back_image', backImage);
+
+                // AJAX request
+                $.ajax({
+                    url: '{{ route("upload.documents") }}', // Update this to your actual route
+                    type: 'POST',
+                    data: formData,
+                    processData: false,
+                    contentType: false,
+                    xhr: function() {
+                        const xhr = new window.XMLHttpRequest();
+                        xhr.upload.addEventListener('progress', function(e) {
+                            if (e.lengthComputable) {
+                                const percentComplete = (e.loaded / e.total) * 100;
+                                $('.progress-bar').css('width', percentComplete + '%');
+                            }
+                        });
+                        return xhr;
+                    },
+                    success: function(response) {
+                        showModalAlert('success', response.message || 'Documents uploaded successfully!');
+                        
+                        // Close modal after 1.5 seconds and reload page
+                        setTimeout(function() {
+                            $('#documentModal').modal('hide');
+                            window.location.reload();
+                        }, 1500);
+                    },
+                    error: function(xhr) {
+                        if (xhr.status === 422) {
+                            // Validation errors
+                            const errors = xhr.responseJSON.errors;
+                            $.each(errors, function(field, messages) {
+                                $(`#${field}_error`).text(messages[0]).addClass('d-block');
+                            });
+                        } else {
+                            showModalAlert('danger', 'An error occurred while uploading. Please try again.');
+                        }
+                    },
+                    complete: function() {
+                        // Reset button state
+                        $('#submitBtn').prop('disabled', false);
+                        $('.spinner').hide();
+                        $('#uploadIcon').show();
+                        $('#btnText').text('Upload Documents');
+                        $('#progressContainer').hide();
+                        $('.progress-bar').css('width', '0%');
+                    }
+                });
+            });
+
+            // File input change handlers
+            $('#front_image').on('change', function() {
+                previewImage(this, '#front-preview');
+            });
+
+            $('#back_image').on('change', function() {
+                previewImage(this, '#back-preview');
+            });
+
+            // Drag and drop functionality
+            $('.upload-area').on('dragover', function(e) {
+                e.preventDefault();
+                $(this).addClass('dragover');
+            });
+
+            $('.upload-area').on('dragleave', function(e) {
+                e.preventDefault();
+                $(this).removeClass('dragover');
+            });
+
+            $('.upload-area').on('drop', function(e) {
+                e.preventDefault();
+                $(this).removeClass('dragover');
+                
+                const files = e.originalEvent.dataTransfer.files;
+                if (files.length > 0) {
+                    const targetInput = $(this).find('input[type="file"]');
+                    targetInput[0].files = files;
+                    previewImage(targetInput[0], '#' + $(this).find('[id$="-preview"]').attr('id'));
+                }
+            });
+
+            // Preview image function
+            function previewImage(input, previewContainer) {
+                if (input.files && input.files[0]) {
+                    const reader = new FileReader();
+                    reader.onload = function(e) {
+                        $(previewContainer).html(`
+                            <img src="${e.target.result}" alt="Preview" class="preview-image">
+                            <div class="upload-overlay">
+                                <i class="fas fa-camera fa-2x text-white mb-2"></i>
+                                <p class="mb-0 text-white">Click to change</p>
+                            </div>
+                        `);
+                    };
+                    reader.readAsDataURL(input.files[0]);
+                }
+            }
+
+            // Alert functions
             function showAlert(type, message) {
                 var alertClass = type === 'success' ? 'alert-success' : 'alert-danger';
                 var iconClass = type === 'success' ? 'fa-check-circle' : 'fa-exclamation-triangle';
@@ -299,6 +590,21 @@
                         $('.alert').fadeOut();
                     }, 5000);
                 }
+            }
+
+            function showModalAlert(type, message) {
+                var alertClass = type === 'success' ? 'alert-success' : 'alert-danger';
+                var iconClass = type === 'success' ? 'fa-check-circle' : 'fa-exclamation-triangle';
+
+                var alertHtml = `
+                    <div class="alert ${alertClass} alert-dismissible fade show" role="alert">
+                        <i class="fas ${iconClass} me-2"></i>
+                        ${message}
+                        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                    </div>
+                `;
+
+                $('#modalAlertContainer').html(alertHtml);
             }
         });
     </script>
