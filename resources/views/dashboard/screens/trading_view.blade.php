@@ -7,38 +7,60 @@
             <div class="col-md-12">
               <div class="card">
                 <div class="card-header">
-                  <h4 class="card-title">Transaction History</h4>
+                  <h4 class="card-title">Trade History</h4>
                 </div>
                 <div class="card-body">
                   <div class="table-responsive">
-                    <table id="basic-datatables" class="display table table-striped table-hover">
-                      <thead>
-                        <tr>
-                          <th>Trade ID</th>
-                          <th>Trade Time</th>
-                          <th>Symbol Traded</th>
-                          <th>Amount Traded ($)</th>
-                          <th>Expected Payout ($)</th>
-                          <th>Leverage</th>
-                        </tr>
-                      </thead>
+                  <table id="basic-datatables" class="display table table-striped table-hover">
+  <thead>
+    <tr>
+      <th>Trade ID</th>
+      <th>Trade Time</th>
+      <th>Symbol Traded</th>
+      <th>Take Profit</th>
+      <th>Stop Loss</th>
+      <th>Amount Traded ($)</th>
+      <th>Profit ($)</th>
+      <th>Loss ($)</th>
+      <th>Leverage</th>
+      <th class="text-end">Status</th>
+    </tr>
+  </thead>
 
-                      <tbody>
-                       @foreach ($transactions as $transaction)
- <tr>
-                          <td>{{ $transaction->trade_id }}</td>
-                          <td>{{ $transaction->created_at }}</td>
-                          <td>{{ $transaction->trade_pair }}</td>
-                          <td>${{number_format( $transaction->amount, 2) }}</td>
-                          <td>
-    ${{number_format( $transaction->amount + ($transaction->profit ? $transaction->profit : 0)) }}
-</td>
-                          <td>{{ $transaction->trade_leverage }}</td>
-                        </tr>
+  <tbody>
+    @foreach ($transactions as $transaction)
+    <tr>
+      <td>{{ $transaction->trade_id }}</td>
+      <td>{{ $transaction->created_at }}</td>
+      <td>{{ $transaction->trade_pair }}</td>
+      <td>${{ $transaction->trade_profit }}</td>
+      <td>${{ $transaction->stop_loss }}</td>
+      <td>${{ number_format($transaction->amount, 2) }}</td>
 
-                       @endforeach
-                      </tbody>
-                    </table>
+      <td>
+        <span class="badge bg-success text-white">
+          ${{ number_format($transaction->profit ?? 0, 2) }}
+        </span>
+      </td>
+
+      <td>
+        <span class="badge bg-danger text-white">
+          ${{ number_format($transaction->profit_loss ?? 0, 2) }}
+        </span>
+      </td>
+
+      <td>{{ $transaction->trade_leverage }}</td>
+
+      <td class="text-end">
+        <span class="badge {{ $transaction->status == 'pending' ? 'bg-danger' : 'bg-success' }} text-white">
+          {{ ucfirst($transaction->status) }}
+        </span>
+      </td>
+    </tr>
+    @endforeach
+  </tbody>
+</table>
+
                   </div>
                 </div>
               </div>
