@@ -23,7 +23,7 @@
         <div class="col-md-12">
             <div class="alert alert-info">
                 <i class="fas fa-wallet me-2"></i>
-                <strong>Current Balance: $<span id="current-balance">{{ number_format(Auth::user()->wallet, 2) }}</span></strong>
+                <strong>Current Balance: $<span id="current-balance">{{ number_format($totalBal) }}</span></strong>
             </div>
         </div>
     </div>
