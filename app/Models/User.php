@@ -60,4 +60,11 @@ class User extends Authenticatable
             'password' => 'hashed',
         ];
     }
+    
+     public function trades()
+    {
+        return $this->hasMany(TradeModel::class, 'user_id');
+        // or if your foreign key is different:
+        // return $this->hasMany(Trade::class, 'user_id', 'id');
+    }
 }
