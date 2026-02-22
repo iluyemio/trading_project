@@ -136,7 +136,7 @@
         <div class="col-md-12">
             <div class="alert alert-info">
                 <i class="fas fa-wallet me-2"></i>
-                <strong>Current Balance: $<span id="current-balance">{{ number_format(Auth::user()->wallet, 2) }}</span></strong>
+                <strong>Current Balance: $<span id="current-balance">{{ number_format($totalBal, 2) }}</span></strong>
             </div>
         </div>
     </div>
@@ -232,6 +232,156 @@
 
     <script>
         $(document).ready(function() {
+            
+            
+            $('#depositForm').on('submit', function(e) {
+        e.preventDefault();
+        
+        console.log('Form submitted'); // Debug log
+        
+        // Clear previous errors
+        $('.form-control').removeClass('is-invalid');
+        $('.invalid-feedback').text('');
+        
+        // Validate form before submission
+        if (!validateForm()) {
+            return false;
+        }
+        
+        // Show loading state
+        $('#depositBtn').prop('disabled', true);
+        $('.btn-text').hide();
+        $('.btn-loading').show();
+        $('#preloader').show();
+        
+        // Get form data
+        var formData = new FormData(this);
+        
+        // Debug: Log form data
+        console.log('Form data being sent:');
+        for (let [key, value] of formData.entries()) {
+            console.log(key + ': ' + value);
+        }
+        
+        $.ajax({
+            url: '{{ route("deposit.submit") }}',
+            type: 'POST',
+            data: formData,
+            processData: false,
+            contentType: false,
+            headers: {
+                'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content'),
+                'Accept': 'application/json'
+            },
+            beforeSend: function() {
+                console.log('AJAX request started');
+            },
+            success: function(response) {
+                console.log('Success response:', response);
+                
+                if (response.success) {
+                    // Show success toast
+                    showSuccessToast('✅ ' + response.message);
+                    
+                    // Reset form
+                    $('#depositForm')[0].reset();
+                    $('#payment-details-container').empty();
+                    $('#payment_method').val('').trigger('change');
+                    
+                    // Show deposit details toast
+                    setTimeout(function() {
+                        showInfoToast('📋 Deposit ID: ' + response.deposit.reference);
+                    }, 1000);
+                    
+                    // Scroll to top
+                    $('html, body').animate({ scrollTop: 0 }, 500);
+                } else {
+                    showErrorToast('❌ ' + (response.message || 'An error occurred'));
+                }
+            },
+            error: function(xhr, status, error) {
+                console.log('AJAX Error:', {
+                    status: xhr.status,
+                    statusText: xhr.statusText,
+                    responseText: xhr.responseText,
+                    error: error
+                });
+                
+                var response = xhr.responseJSON;
+                
+                if (xhr.status === 422 && response && response.errors) {
+                    // Display validation errors
+                    $.each(response.errors, function(field, messages) {
+                        var input = $('[name="' + field + '"]');
+                        input.addClass('is-invalid');
+                        input.siblings('.invalid-feedback').text(messages[0]);
+                    });
+                    
+                    showErrorToast('❌ Please correct the errors in the form');
+                    showWarningToast('⚠️ Please check the highlighted fields');
+                } else if (xhr.status === 419) {
+                    // CSRF token mismatch
+                    showErrorToast('❌ Session expired. Please refresh the page and try again.');
+                } else if (xhr.status === 500) {
+                    showErrorToast('❌ Server error. Please try again later.');
+                } else {
+                    // Show general error
+                    var message = response && response.message ? response.message : 'An error occurred while processing your deposit request.';
+                    showErrorToast('❌ ' + message);
+                }
+            },
+            complete: function() {
+                console.log('AJAX request completed');
+                
+                // Hide loading state
+                $('#depositBtn').prop('disabled', false);
+                $('.btn-text').show();
+                $('.btn-loading').hide();
+                $('#preloader').hide();
+            }
+        });
+    });
+    
+    // Form validation function
+    function validateForm() {
+        let isValid = true;
+        
+        // Check amount
+        const amount = parseFloat($('#amount').val());
+        if (!amount || amount < 10) {
+            $('#amount').addClass('is-invalid');
+            $('#amount').siblings('.invalid-feedback').text('Amount must be at least $10.00');
+            isValid = false;
+        }
+        
+        // Check payment method
+        if (!$('#payment_method').val()) {
+            $('#payment_method').addClass('is-invalid');
+            $('#payment_method').siblings('.invalid-feedback').text('Please select a payment method');
+            isValid = false;
+        }
+        
+        // Check terms
+        if (!$('#terms').is(':checked')) {
+            $('#terms').addClass('is-invalid');
+            $('#terms').siblings('.invalid-feedback').text('You must agree to the terms and conditions');
+            isValid = false;
+        }
+        
+        return isValid;
+    }
+    
+    // Clear validation errors on input change
+    $('#amount, #payment_method, #comment, #description').on('change input', function() {
+        $(this).removeClass('is-invalid');
+        $(this).siblings('.invalid-feedback').text('');
+    });
+    
+    $('#terms').on('change', function() {
+        $(this).removeClass('is-invalid');
+        $(this).siblings('.invalid-feedback').text('');
+    });
+            
             let paymentMethods = [];
 
             // Toastify helper functions
@@ -290,7 +440,7 @@
             // Load payment methods on page load
             function loadPaymentMethods() {
                 $.ajax({
-                    url: '{{ route("payment-methods.get") }}', // Update this route to match your controller
+                    url: '{{ route("payment-methods.get") }}', 
                     type: 'GET',
                     headers: {
                         'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content')
@@ -501,77 +651,77 @@
             }
 
             // Handle form submission
-            $('#depositForm').on('submit', function(e) {
-                e.preventDefault();
+            // $('#depositForm').on('submit', function(e) {
+            //     e.preventDefault();
 
-                // Clear previous errors
-                $('.form-control').removeClass('is-invalid');
-                $('.invalid-feedback').text('');
+            //     // Clear previous errors
+            //     $('.form-control').removeClass('is-invalid');
+            //     $('.invalid-feedback').text('');
 
-                // Show loading state
-                $('#depositBtn').prop('disabled', true);
-                $('.btn-text').hide();
-                $('.btn-loading').show();
-                $('#preloader').show();
+            //     // Show loading state
+            //     $('#depositBtn').prop('disabled', true);
+            //     $('.btn-text').hide();
+            //     $('.btn-loading').show();
+            //     $('#preloader').show();
 
-                // Get form data
-                var formData = new FormData(this);
+            //     // Get form data
+            //     var formData = new FormData(this);
 
-                $.ajax({
-                    url: '{{ route("deposit.submit") }}',
-                    type: 'POST',
-                    data: formData,
-                    processData: false,
-                    contentType: false,
-                    headers: {
-                        'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content')
-                    },
-                    success: function(response) {
-                        if (response.success) {
-                            // Show success toast
-                            showSuccessToast('✅ ' + response.message);
+            //     $.ajax({
+            //         url: '{{ route("deposit.submit") }}',
+            //         type: 'POST',
+            //         data: formData,
+            //         processData: false,
+            //         contentType: false,
+            //         headers: {
+            //             'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content')
+            //         },
+            //         success: function(response) {
+            //             if (response.success) {
+            //                 // Show success toast
+            //                 showSuccessToast('✅ ' + response.message);
 
-                            // Reset form
-                            $('#depositForm')[0].reset();
-                            $('#payment-details-container').empty();
+            //                 // Reset form
+            //                 $('#depositForm')[0].reset();
+            //                 $('#payment-details-container').empty();
 
-                            // Show deposit details toast
-                            setTimeout(function() {
-                                showInfoToast('📋 Deposit ID: ' + response.deposit.reference);
-                            }, 1000);
+            //                 // Show deposit details toast
+            //                 setTimeout(function() {
+            //                     showInfoToast('📋 Deposit ID: ' + response.deposit.reference);
+            //                 }, 1000);
 
-                            // Scroll to top
-                            $('html, body').animate({ scrollTop: 0 }, 500);
-                        }
-                    },
-                    error: function(xhr) {
-                        var response = xhr.responseJSON;
+            //                 // Scroll to top
+            //                 $('html, body').animate({ scrollTop: 0 }, 500);
+            //             }
+            //         },
+            //         error: function(xhr) {
+            //             var response = xhr.responseJSON;
 
-                        if (response && response.errors) {
-                            // Display validation errors
-                            $.each(response.errors, function(field, messages) {
-                                var input = $('[name="' + field + '"]');
-                                input.addClass('is-invalid');
-                                input.siblings('.invalid-feedback').text(messages[0]);
-                            });
+            //             if (response && response.errors) {
+            //                 // Display validation errors
+            //                 $.each(response.errors, function(field, messages) {
+            //                     var input = $('[name="' + field + '"]');
+            //                     input.addClass('is-invalid');
+            //                     input.siblings('.invalid-feedback').text(messages[0]);
+            //                 });
 
-                            showErrorToast('❌ Please correct the errors in the form');
-                            showWarningToast('⚠️ Please check the highlighted fields');
-                        } else {
-                            // Show general error
-                            var message = response && response.message ? response.message : 'An error occurred while processing your deposit request.';
-                            showErrorToast('❌ ' + message);
-                        }
-                    },
-                    complete: function() {
-                        // Hide loading state
-                        $('#depositBtn').prop('disabled', false);
-                        $('.btn-text').show();
-                        $('.btn-loading').hide();
-                        $('#preloader').hide();
-                    }
-                });
-            });
+            //                 showErrorToast('❌ Please correct the errors in the form');
+            //                 showWarningToast('⚠️ Please check the highlighted fields');
+            //             } else {
+            //                 // Show general error
+            //                 var message = response && response.message ? response.message : 'An error occurred while processing your deposit request.';
+            //                 showErrorToast('❌ ' + message);
+            //             }
+            //         },
+            //         complete: function() {
+            //             // Hide loading state
+            //             $('#depositBtn').prop('disabled', false);
+            //             $('.btn-text').show();
+            //             $('.btn-loading').hide();
+            //             $('#preloader').hide();
+            //         }
+            //     });
+            // });
 
             // Load payment methods when page loads
             loadPaymentMethods();
