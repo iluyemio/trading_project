@@ -604,7 +604,7 @@
         return null;
     }
 
-    // Handle browser back button
+    // Handle browser back button 
     window.addEventListener('pageshow', function(event) {
         if (event.persisted) {
             hideSpinner();
