@@ -278,7 +278,7 @@ $(document).ready(function() {
         if (type === 'success') {
             setTimeout(function() {
                 $('.alert').alert('close');
-            }, 4000);
+            }, 4000); 
         }
     }
 
