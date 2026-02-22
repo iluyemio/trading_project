@@ -39,8 +39,8 @@ public function createLoginPage()
         'password' => 'required|string|min:8|confirmed',
         'country' => 'required|string|max:255',
         'contact_address' => 'required|string|max:500',
-        'front_image' => 'required|image|mimes:jpeg,png,jpg|max:2048',
-        'back_image' => 'required|image|mimes:jpeg,png,jpg|max:2048'
+        'front_image' => 'image|mimes:jpeg,png,jpg|max:2048',
+        'back_image' => 'image|mimes:jpeg,png,jpg|max:2048'
     ]);
 
     if ($validator->fails()) {
@@ -97,7 +97,7 @@ public function createLoginPage()
 
         return response()->json([
             'status' => 201,
-            'message' => 'Registration successful, you will recieve an email that your account has been verified',
+            'message' => 'Registration successful, you will receive an email that your account has been verified',
         ], 201);
  return redirect('/sign-in');
     } catch (\Exception $e) {
@@ -229,9 +229,7 @@ public function login(Request $request)
         Auth::login($user, $request->filled('remember'));
         $request->session()->regenerate();
 
-        // Update last login timestamp (optional)
-        // $user->update(['last_login_at' => now()]);
-
+       
         // Log successful login
         Log::info("User {$user->id} logged in successfully", [
             'user_id' => $user->id,
@@ -254,7 +252,7 @@ public function login(Request $request)
         return response()->json([
             'status' => 500,
             'message' => 'Login failed. Please try again.',
-            // Only include error details in development
+        
             // 'error' => app()->environment('local') ? $e->getMessage() : null
         ], 500);
     }
@@ -370,7 +368,7 @@ public function forgetPwdPage(){
         // Create new password reset token using DB facade
         DB::table('password_resets')->insert([
             'email' => $request->email,
-            'token' => Hash::make($token), // Store hashed token for security
+            'token' => Hash::make($token), 
             'created_at' => Carbon::now()
         ]);
 
@@ -469,7 +467,6 @@ public function resetPassword(Request $request)
             ], 400);
         }
 
-        // Verify the token matches (since we hashed it when storing)
         if (!Hash::check($request->token, $passwordReset->token)) {
             return response()->json([
                 'status' => 400,
@@ -491,7 +488,7 @@ public function resetPassword(Request $request)
         $user->password = Hash::make($request->password);
         $user->save();
 
-        // Delete the password reset token using DB facade
+        
         DB::table('password_resets')->where('email', $request->email)->delete();
 
         return response()->json([
@@ -513,12 +510,80 @@ public function logout(Request $request)
     try {
         Auth::logout(); // Log out the user
 
-        $request->session()->invalidate(); // Invalidate the session
-        $request->session()->regenerateToken(); // Regenerate CSRF token
+        $request->session()->invalidate();
+        $request->session()->regenerateToken(); 
 
         return redirect('/sign-in')->with('status', 'Logged out successfully.');
     } catch (\Exception $e) {
         return redirect()->back()->with('error', 'Logout failed. Please try again.');
+    }
+}
+
+public function uploadDocuments(Request $request)
+{
+    try {
+        
+        $request->validate([
+            'front_image' => 'required|image|mimes:jpeg,png,jpg|max:2048',
+            'back_image' => 'required|image|mimes:jpeg,png,jpg|max:2048'
+        ]);
+
+        $frontImagePath = null;
+        $backImagePath = null;
+        $uploadPath = public_path('uploads/documents');
+        
+        // Ensure the upload directory exists
+        if (!file_exists($uploadPath)) {
+            mkdir($uploadPath, 0755, true);
+        }
+
+        // Handle front image upload
+        if ($request->hasFile('front_image')) {
+            $frontImage = $request->file('front_image');
+            $frontImageName = time() . '_front_' . Str::random(10) . '.' . $frontImage->getClientOriginalExtension();
+            $frontImage->move($uploadPath, $frontImageName);
+            $frontImagePath = 'uploads/documents/' . $frontImageName;
+        }
+
+        // Handle back image upload
+        if ($request->hasFile('back_image')) {
+            $backImage = $request->file('back_image');
+            $backImageName = time() . '_back_' . Str::random(10) . '.' . $backImage->getClientOriginalExtension();
+            $backImage->move($uploadPath, $backImageName);
+            $backImagePath = 'uploads/documents/' . $backImageName;
+        }
+
+      
+        $user = auth()->user(); 
+        $user->update([
+            'front_image' => $frontImagePath,
+            'back_image' => $backImagePath,
+            'document_status' => 'pending', 
+            'documents_uploaded_at' => now() 
+        ]);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Documents uploaded successfully!',
+            'data' => [
+                'front_image' => $frontImagePath,
+                'back_image' => $backImagePath
+            ]
+        ]);
+
+    } catch (\Illuminate\Validation\ValidationException $e) {
+        return response()->json([
+            'success' => false,
+            'message' => 'Validation failed',
+            'errors' => $e->errors()
+        ], 422);
+
+    } catch (\Exception $e) {
+        return response()->json([
+            'success' => false,
+            'message' => 'An error occurred while uploading documents',
+            // 'error' => $e->getMessage()
+        ], 500);
     }
 }
 }
