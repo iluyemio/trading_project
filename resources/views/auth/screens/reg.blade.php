@@ -384,49 +384,54 @@
                     </div>
                 </div>
 
-                <button class="nextBtn">
-                    <span class="btnText">Next</span>
-                    <i class="uil uil-navigator"></i>
-                </button>
-            </div>
-        </div>
-
-        <div class="form second">
-            <div class="details address">
-
-                <div class="fields">
-                    <div class="input-field">
-                        <label for="myInput">Upload the front page of your ID. (1 MB max)</label>
-
-                        <input type="file" name="myInput" accept="image/*" required class="upload">
-                        <div class="error-message"></div>
-                    </div>
-
-                    <div class="input-field">
-                        <label for="myInput">Upload the back page of your ID. (1 MB max)</label>
-
-                        <input type="file" name="myInput" accept="image/*" required class="upload">
-                        <div class="error-message"></div>
-                    </div>
-                </div>
-
-                <div class="buttons">
-                    <div class="backBtn">
-                        <i class="uil uil-navigator"></i>
-                        <span class="btnText">Back</span>
-                    </div>
-
-                    <button class="sumbit">
+                <!--<button class="nextBtn">-->
+                <!--    <span class="btnText">Next</span>-->
+                <!--    <i class="uil uil-navigator"></i>-->
+                <!--</button>-->
+                  <button class="sumbit">
                         <span class="btnText">Submit</span>
                         <div class="spinner"></div>
                         <i class="uil uil-navigator"></i>
                     </button>
-                </div>
             </div>
         </div>
+
+        <!--<div class="form second">-->
+        <!--    <div class="details address">-->
+
+        <!--        <div class="fields">-->
+        <!--            <div class="input-field">-->
+        <!--                <label for="myInput">Upload the front page of your ID. (1 MB max)</label>-->
+
+        <!--                <input type="file" name="myInput" accept="image/*" required class="upload">-->
+        <!--                <div class="error-message"></div>-->
+        <!--            </div>-->
+
+        <!--            <div class="input-field">-->
+        <!--                <label for="myInput">Upload the back page of your ID. (1 MB max)</label>-->
+
+        <!--                <input type="file" name="myInput" accept="image/*" required class="upload">-->
+        <!--                <div class="error-message"></div>-->
+        <!--            </div>-->
+        <!--        </div>-->
+
+        <!--        <div class="buttons">-->
+        <!--            <div class="backBtn">-->
+        <!--                <i class="uil uil-navigator"></i>-->
+        <!--                <span class="btnText">Back</span>-->
+        <!--            </div>-->
+
+        <!--            <button class="sumbit">-->
+        <!--                <span class="btnText">Submit</span>-->
+        <!--                <div class="spinner"></div>-->
+        <!--                <i class="uil uil-navigator"></i>-->
+        <!--            </button>-->
+        <!--        </div>-->
+        <!--    </div>-->
+        <!--</div>-->
     </form>
     <script>
-      $(document).ready(function() {
+    $(document).ready(function() {
     // CSRF Token setup for AJAX
     $.ajaxSetup({
         headers: {
@@ -445,6 +450,20 @@
 
     // Step navigation
     let currentStep = 1;
+
+    // Add name attributes to form inputs
+    $('input[placeholder="Enter your First name"]').attr('name', 'first_name');
+    $('input[placeholder="Enter your Last name"]').attr('name', 'last_name');
+    $('input[placeholder="Enter phone number"]').attr('name', 'phone_number');
+    $('input[placeholder="Enter username"]').attr('name', 'username');
+    $('input[placeholder="Enter your email"]').attr('name', 'email');
+    $('select[required]').attr('name', 'country');
+    $('input[placeholder="Enter contact address"]').attr('name', 'contact_address');
+    $('input[placeholder="Enter password"]').attr('name', 'password');
+    $('input[placeholder="Confirm password"]').attr('name', 'password_confirmation');
+
+    // Real-time validation event listeners
+    setupRealTimeValidation();
 
     // Next button click handler
     nextBtn.on('click', function(e) {
@@ -469,92 +488,182 @@
     // Form submission handler
     submitBtn.on('click', function(e) {
         e.preventDefault();
-
-        if (validateStep2()) {
-            submitForm();
-        }
+        submitForm();
     });
+
+    // Setup real-time validation
+    function setupRealTimeValidation() {
+        // Text inputs validation
+        $('input[name="first_name"], input[name="last_name"], input[name="username"], input[name="contact_address"]').on('input blur', function() {
+            validateTextField($(this));
+        });
+
+        // Phone number validation
+        $('input[name="phone_number"]').on('input blur', function() {
+            validatePhoneField($(this));
+        });
+
+        // Email validation
+        $('input[name="email"]').on('input blur', function() {
+            validateEmailField($(this));
+        });
+
+        // Country validation
+        $('select[name="country"]').on('change', function() {
+            validateCountryField($(this));
+        });
+
+        // Password validation
+        $('input[name="password"]').on('input blur', function() {
+            validatePasswordField($(this));
+            // Also revalidate confirm password if it has a value
+            const confirmPassword = $('input[name="password_confirmation"]');
+            if (confirmPassword.val()) {
+                validateConfirmPasswordField(confirmPassword);
+            }
+        });
+
+        // Confirm password validation
+        $('input[name="password_confirmation"]').on('input blur', function() {
+            validateConfirmPasswordField($(this));
+        });
+    }
+
+    // Individual field validation functions
+    function validateTextField(input) {
+        const value = input.val().trim();
+        
+        if (!value) {
+            showFieldError(input, 'This field is required');
+            return false;
+        } else {
+            clearFieldError(input);
+            return true;
+        }
+    }
+
+    function validatePhoneField(input) {
+        const value = input.val().trim();
+        
+        if (!value) {
+            showFieldError(input, 'Phone number is required');
+            return false;
+        } else if (!/^\d{10,15}$/.test(value.replace(/\D/g, ''))) {
+            showFieldError(input, 'Please enter a valid phone number');
+            return false;
+        } else {
+            clearFieldError(input);
+            return true;
+        }
+    }
+
+    function validateEmailField(input) {
+        const value = input.val().trim();
+        
+        if (!value) {
+            showFieldError(input, 'Email is required');
+            return false;
+        } else if (!isValidEmail(value)) {
+            showFieldError(input, 'Please enter a valid email address');
+            return false;
+        } else {
+            clearFieldError(input);
+            return true;
+        }
+    }
+
+    function validateCountryField(input) {
+        const value = input.val();
+        
+        if (!value || value === 'Country') {
+            showFieldError(input, 'Please select a country');
+            return false;
+        } else {
+            clearFieldError(input);
+            return true;
+        }
+    }
+
+    function validatePasswordField(input) {
+        const value = input.val();
+        
+        if (!value) {
+            showFieldError(input, 'Password is required');
+            return false;
+        } else if (value.length < 8) {
+            showFieldError(input, 'Password must be at least 8 characters');
+            return false;
+        } else {
+            clearFieldError(input);
+            return true;
+        }
+    }
+
+    function validateConfirmPasswordField(input) {
+        const value = input.val();
+        const password = $('input[name="password"]').val();
+        
+        if (!value) {
+            showFieldError(input, 'Please confirm your password');
+            return false;
+        } else if (value !== password) {
+            showFieldError(input, 'Passwords do not match');
+            return false;
+        } else {
+            clearFieldError(input);
+            return true;
+        }
+    }
 
     // Step 1 validation
     function validateStep1() {
         let isValid = true;
-        clearErrors();
 
-        // Required fields validation
-        const requiredFields = [
+        // Validate all fields
+        const fields = [
             'first_name', 'last_name', 'phone_number',
             'username', 'email', 'country', 'contact_address',
             'password', 'password_confirmation'
         ];
 
-        requiredFields.forEach(function(field) {
-            const input = $(`input[name="${field}"], select[name="${field}"]`);
-            if (!input.val() || input.val().trim() === '') {
-                showFieldError(input, 'This field is required');
+        fields.forEach(function(fieldName) {
+            const input = $(`input[name="${fieldName}"], select[name="${fieldName}"]`);
+            let fieldValid = false;
+
+            switch(fieldName) {
+                case 'email':
+                    fieldValid = validateEmailField(input);
+                    break;
+                case 'phone_number':
+                    fieldValid = validatePhoneField(input);
+                    break;
+                case 'country':
+                    fieldValid = validateCountryField(input);
+                    break;
+                case 'password':
+                    fieldValid = validatePasswordField(input);
+                    break;
+                case 'password_confirmation':
+                    fieldValid = validateConfirmPasswordField(input);
+                    break;
+                default:
+                    fieldValid = validateTextField(input);
+            }
+
+            if (!fieldValid) {
                 isValid = false;
             }
         });
-
-        // Email validation
-        const email = $('input[name="email"]').val();
-        if (email && !isValidEmail(email)) {
-            showFieldError($('input[name="email"]'), 'Please enter a valid email address');
-            isValid = false;
-        }
-
-        // Password validation
-        const password = $('input[name="password"]').val();
-        const confirmPassword = $('input[name="password_confirmation"]').val();
-
-        if (password && password.length < 8) {
-            showFieldError($('input[name="password"]'), 'Password must be at least 8 characters');
-            isValid = false;
-        }
-
-        if (password !== confirmPassword) {
-            showFieldError($('input[name="password_confirmation"]'), 'Passwords do not match');
-            isValid = false;
-        }
-
-        return isValid;
-    }
-
-    // Step 2 validation
-    function validateStep2() {
-        let isValid = true;
-        clearErrors();
-
-        // File upload validation
-        const frontImage = $('input[name="front_image"]')[0].files[0];
-        const backImage = $('input[name="back_image"]')[0].files[0];
-
-        if (!frontImage) {
-            showFieldError($('input[name="front_image"]'), 'Please upload front page of ID');
-            isValid = false;
-        } else if (!isValidImageFile(frontImage)) {
-            showFieldError($('input[name="front_image"]'), 'Please upload a valid image file (JPEG, PNG, JPG)');
-            isValid = false;
-        } else if (frontImage.size > 2048 * 1024) { // 2MB
-            showFieldError($('input[name="front_image"]'), 'File size must be less than 2MB');
-            isValid = false;
-        }
-
-        if (!backImage) {
-            showFieldError($('input[name="back_image"]'), 'Please upload back page of ID');
-            isValid = false;
-        } else if (!isValidImageFile(backImage)) {
-            showFieldError($('input[name="back_image"]'), 'Please upload a valid image file (JPEG, PNG, JPG)');
-            isValid = false;
-        } else if (backImage.size > 2048 * 1024) { // 2MB
-            showFieldError($('input[name="back_image"]'), 'File size must be less than 2MB');
-            isValid = false;
-        }
 
         return isValid;
     }
 
     // Submit form via AJAX
     function submitForm() {
+        if (!validateStep1()) {
+            return;
+        }
+
         const formData = new FormData();
 
         // Add all form fields to FormData
@@ -568,20 +677,13 @@
         formData.append('country', $('select[name="country"]').val());
         formData.append('contact_address', $('input[name="contact_address"]').val());
 
-        // Add files
-        const frontImage = $('input[name="front_image"]')[0].files[0];
-        const backImage = $('input[name="back_image"]')[0].files[0];
-
-        if (frontImage) formData.append('front_image', frontImage);
-        if (backImage) formData.append('back_image', backImage);
-
         // Show spinner and disable button
         showSpinner();
         submitBtn.prop('disabled', true);
 
         // AJAX request
         $.ajax({
-            url: '/register', // Update this to your actual registration route
+            url: '/register',
             type: 'POST',
             data: formData,
             processData: false,
@@ -592,10 +694,9 @@
 
                 if (response.status === 201) {
                     showSuccess(response.message);
-                    // Optionally redirect after successful registration
-                    // setTimeout(function() {
-                    //     window.location.href = '/sign-in';
-                    // }, 3000);
+                    setTimeout(function() {
+                        window.location.reload()
+                    }, 5000);
                 }
             },
             error: function(xhr) {
@@ -603,17 +704,10 @@
                 submitBtn.prop('disabled', false);
 
                 if (xhr.status === 422) {
-                    // Validation errors
                     const errors = xhr.responseJSON.errors;
-                    console.log(errors);
-
-                    // Handle field-specific errors
                     handleValidationErrors(errors);
-
-                    // Show general error message or first error message
                     const firstErrorMessage = getFirstErrorMessage(errors);
                     showError(firstErrorMessage || 'Please correct the errors below');
-
                 } else if (xhr.status === 500) {
                     const errorMessage = xhr.responseJSON?.message || 'Registration failed. Please try again.';
                     showError(errorMessage);
@@ -624,6 +718,36 @@
         });
     }
 
+    // Helper function to clear field error
+    function clearFieldError(input) {
+        const inputField = input.closest('.input-field');
+        inputField.removeClass('error');
+        inputField.find('.error-message').hide().text('');
+    }
+
+    // Helper function to show field error
+    function showFieldError(input, message) {
+        const inputField = input.closest('.input-field');
+        inputField.addClass('error');
+        inputField.find('.error-message').text(message).show();
+    }
+
+    // Helper function to handle validation errors from server
+    function handleValidationErrors(errors) {
+        // Clear all existing errors first
+        clearErrors();
+        
+        // Show new errors
+        for (let field in errors) {
+            if (errors[field] && errors[field].length > 0) {
+                const input = $(`input[name="${field}"], select[name="${field}"]`);
+                if (input.length > 0) {
+                    showFieldError(input, errors[field][0]);
+                }
+            }
+        }
+    }
+
     // Helper function to get first error message from validation errors
     function getFirstErrorMessage(errors) {
         for (let field in errors) {
@@ -632,6 +756,12 @@
             }
         }
         return null;
+    }
+
+    // Email validation helper
+    function isValidEmail(email) {
+        const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+        return emailPattern.test(email);
     }
 
     // Helper functions
@@ -657,67 +787,10 @@
         $('html, body').animate({ scrollTop: 0 }, 500);
     }
 
-    function showFieldError(input, message) {
-        const inputField = input.closest('.input-field');
-        inputField.addClass('error');
-        inputField.find('.error-message').text(message).show();
-    }
-
     function clearErrors() {
         $('.input-field').removeClass('error');
-        $('.error-message').hide();
-        $('#alert-success, #alert-error').hide();
+        $('.error-message').hide().text('');
     }
-
-    function handleValidationErrors(errors) {
-        $.each(errors, function(field, messages) {
-            const input = $(`input[name="${field}"], select[name="${field}"]`);
-            if (input.length) {
-                showFieldError(input, messages[0]);
-            }
-        });
-
-        // If there are errors in step 1, go back to step 1
-        const step1Fields = ['first_name', 'last_name', 'email', 'phone_number', 'username', 'password', 'country', 'contact_address'];
-        const hasStep1Errors = step1Fields.some(field => errors.hasOwnProperty(field));
-
-        if (hasStep1Errors && currentStep === 2) {
-            step2.hide();
-            step1.show();
-            currentStep = 1;
-        }
-    }
-
-    function isValidEmail(email) {
-        const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-        return emailRegex.test(email);
-    }
-
-    function isValidImageFile(file) {
-        const allowedTypes = ['image/jpeg', 'image/png', 'image/jpg'];
-        return allowedTypes.includes(file.type);
-    }
-
-    // Add name attributes to your form inputs if they don't exist
-    // Update input names to match Laravel validation
-    $('input[placeholder="Enter your First name"]').attr('name', 'first_name');
-    $('input[placeholder="Enter your Last name"]').attr('name', 'last_name');
-    $('input[placeholder="Enter phone number"]').attr('name', 'phone_number');
-    $('input[placeholder="Enter username"]').attr('name', 'username');
-    $('input[placeholder="Enter your email"]').attr('name', 'email');
-    $('select[required]').attr('name', 'country');
-    $('input[placeholder="Enter contact address"]').attr('name', 'contact_address');
-    $('input[placeholder="Enter password"]').attr('name', 'password');
-    $('input[placeholder="Confirm password"]').attr('name', 'password_confirmation');
-    $('input[accept="image/*"]').eq(0).attr('name', 'front_image');
-    $('input[accept="image/*"]').eq(1).attr('name', 'back_image');
-
-    // Add error message divs if they don't exist
-    $('.input-field').each(function() {
-        if ($(this).find('.error-message').length === 0) {
-            $(this).append('<div class="error-message"></div>');
-        }
-    });
 });
     </script>
 @endsection
