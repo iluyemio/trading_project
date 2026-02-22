@@ -1,5 +1,39 @@
 @extends('auth.layout.app')
 @section('auth')
+<style>
+    CSS Code
+
+.password-container {
+      position: relative;
+      width: 300px;
+      margin: auto;
+    }
+
+    input[type="password"],
+    input[type="text"] {
+      width: 100%;
+      padding: 12px 40px 12px 12px;
+      font-size: 16px;
+      border: 1px solid #ccc;
+      border-radius: 6px;
+      box-sizing: border-box;
+    }
+
+    .toggle-password {
+      position: absolute;
+      top: 50%;
+      right: 10px;
+      transform: translateY(-50%);
+      cursor: pointer;
+      user-select: none;
+      font-size: 16px;
+      color: #666;
+    }
+
+    .toggle-password:hover {
+      color: #000;
+    }
+</style>
     <input type="checkbox" id="flip">
         <div class="cover">
             <div class="front">
@@ -36,10 +70,17 @@
                                 <i class="fa fa-envelope"></i>
                                 <input type="text" placeholder="Enter your email" required>
                             </div>
-                            <div class="input-box">
+                            <!--<div class="input-box password-container">-->
+                            <!--    <i class="fa fa-lock"></i>-->
+                            <!--    <input type="password" placeholder="Enter your password" required>-->
+                            <!--      <i class="fa fa-eye toggle-password" id="togglePassword"></i>-->
+
+                            <!--</div>-->
+                            <div class="input-box password-container">
                                 <i class="fa fa-lock"></i>
-                                <input type="password" placeholder="Enter your password" required>
-                            </div>
+                                <input type="password" id="password" placeholder="Enter your password" required>
+                                <i class="fa fa-eye toggle-password" id="togglePassword"></i>
+</div>
                             <div class="text"><a href="/forgot-password">Forgot password?</a></div>
                             <div class="button input-box">
                                 <input type="submit" value="Login">
@@ -268,17 +309,23 @@
                     handleValidationErrors(errors);
                     const firstErrorMessage = getFirstErrorMessage(errors);
                     showAlert('error', firstErrorMessage || 'Please correct the errors below');
-
+  setTimeout(function() {
+                        window.location.reload()
+                    }, 1000);
                 } else if (xhr.status === 401) {
                     // Invalid credentials
                     const message = xhr.responseJSON?.message || 'Invalid email or password';
                     showAlert('error', message);
-
+  setTimeout(function() {
+                        window.location.reload()
+                    }, 1000);
                 } else if (xhr.status === 403) {
                     // Email not verified
                     const response = xhr.responseJSON;
                     showAlert('warning', response.message);
-
+  setTimeout(function() {
+                        window.location.reload()
+                    }, 1000);
                     // Optionally redirect to OTP verification page
                     // if (response.user_id) {
                     //     setTimeout(function() {
@@ -375,4 +422,17 @@
     });
 });
         </script>
+        
+        <script>
+        const passwordInput = document.getElementById("password");
+        const togglePassword = document.getElementById("togglePassword");
+    
+        togglePassword.addEventListener("click", function () {
+          const isPassword = passwordInput.type === "password";
+          passwordInput.type = isPassword ? "text" : "password";
+          this.classList.toggle("fa-eye");
+          this.classList.toggle("fa-eye-slash");
+        });
+</script>
+        
 @endsection
